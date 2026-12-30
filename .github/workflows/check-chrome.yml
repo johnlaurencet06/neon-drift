@@ -1,9 +1,9 @@
-name: Chrome game test
+name: Live Chrome game test
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/check-chrome.yml', '*.js', 'index.html', 'style.css']
+    paths: ['.github/workflows/check-chrome.yml']
 
 permissions:
   contents: read
@@ -20,9 +20,8 @@ jobs:
         run: |
           google-chrome --version
           npm install --ignore-scripts --no-save --no-audit --no-fund playwright-core@1.56.1
-      - name: Play the candidate WebGL2 build
+      - name: Play the published WebGL2 build
         run: |
-          python3 -m http.server 8091 --bind 127.0.0.1 >/dev/null 2>server.log &
           node <<'JS'
           const {chromium} = require('playwright-core');
           const assert = require('node:assert/strict');
@@ -50,7 +49,11 @@ jobs:
                 assert.deepEqual(errors, []);
                 assert.ok(await page.locator('#error').isHidden(), await text('error'));
               };
-              const response = await page.goto('http://127.0.0.1:8091/');
+              const source = page.waitForResponse(r => new URL(r.url()).pathname.endsWith('/world.js'));
+              const response = await page.goto('https://johnlaurencet06.github.io/neon-drift/');
+              const js = await (await source).body();
+              assert.ok(js.equals(require('node:fs').readFileSync('world.js')), 'Pages has not deployed this renderer yet');
+              console.log('Published renderer matches repository');
               assert.equal(response.status(), 200);
               await check();
               const renderer = await page.evaluate(() => {
