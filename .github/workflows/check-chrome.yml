@@ -32,7 +32,7 @@ jobs:
               page.setDefaultTimeout(65000);
               page.on('pageerror', e => errors.push(e.message));
               page.on('console', msg => {
-                if (msg.type() === 'error') console.log(msg.text(), msg.location().url);
+                if (msg.type() === 'error') errors.push(msg.text() + ' ' + msg.location().url);
               });
               const mode = name => page.locator('body[data-mode="' + name + '"] ' +
                 (name === 'run' ? '#dashboard' : '#result')).waitFor({timeout: 65000});
@@ -55,6 +55,19 @@ jobs:
               assert.equal(renderer[1], 0);
               console.log('Game loaded', renderer);
               assert.ok(await page.locator('#menu').isVisible());
+              assert.ok(await page.locator('link[rel="icon"]').count());
+              // Inspect the scene between the title and the buttons for a blank canvas.
+              const shot = await page.screenshot({clip: {x: 100, y: 130, width: 520, height: 175}});
+              const colors = await page.evaluate(async bytes => {
+                const image = await createImageBitmap(new Blob([Uint8Array.from(atob(bytes),
+                  char => char.charCodeAt(0))], {type: 'image/png'}));
+                const ctx = new OffscreenCanvas(image.width, image.height).getContext('2d');
+                ctx.drawImage(image, 0, 0);
+                const pixels = ctx.getImageData(0, 0, image.width, image.height).data;
+                return new Set(new Uint32Array(pixels.buffer)).size;
+              }, shot.toString('base64'));
+              console.log('Distinct scene colors:', colors);
+              assert.ok(colors > 100, 'Expected WebGL2 to draw the road and skyline');
               await page.locator('#action').click();
               await mode('run');
               await mode('over');
