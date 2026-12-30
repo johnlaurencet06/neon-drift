@@ -1,5 +1,7 @@
 # Neon Drift
 
+**[Play Neon Drift in your browser](https://johnlaurencet06.github.io/neon-drift/)** · Requires WebGL2
+
 **CCC181 · Application Development and Emerging Technologies · Lab 3**
 
 Neon Drift is a single-player 3D endless driving game made with JavaScript and WebGL2. Steer through three lanes of traffic, use nitro on open stretches and try to beat your best distance. A collision ends the run.
@@ -69,6 +71,8 @@ The collision test uses rectangular footprints on the road. A crash requires bot
 The UI has four states. The title starts a new run. Pausing preserves the run. A crash freezes the scene and records the distance. Retrying resets position, traffic, time and fuel. Web Audio synthesizes an engine tone from the current speed after player interaction.
 
 ## Testing
+
+The [live Chrome test](https://github.com/johnlaurencet06/neon-drift/actions/workflows/check-chrome.yml) runs against the public GitHub Pages site using software WebGL2. It checks startup, collision, retry, steering, pause, nitro and score persistence. The site publishes from the root of the `gh-pages` branch. After changing the game on `main`, update `gh-pages` and wait for deployment before rerunning the live test.
 
 To run automated checks with Node.js 20 or later, open a terminal at the repository root and run the following command.
 
