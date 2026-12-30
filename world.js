@@ -622,8 +622,31 @@ function makeWorld(canvas) {
   const draw=mesh=>gl.drawArrays(gl.TRIANGLES,...mesh);
   gl.blendFunc(gl.ONE,gl.ONE);
 
+  // Keep the menu sharp. During a run, respond to sustained slow frames, not
+  // single hiccups. Only the 3D canvas scales, so controls and scores stay crisp.
+  let quality=1, slow=0, fast=0, lastFrame=0;
+  function resolution(menu) {
+    const now=performance.now(), elapsed=now-lastFrame;
+    lastFrame=now;
+    if(menu) {
+      slow=fast=0;
+      return 1;
+    }
+    if(elapsed>1 && elapsed<1200) {
+      slow=elapsed>31?slow+1:Math.max(0,slow-1);
+      fast=elapsed<19?fast+1:0;
+      if(slow>=8){
+        quality=Math.max(.55,quality-(elapsed>80 ? .24 : .12));
+        slow=0;
+      }else if(fast>=150){
+        quality=Math.min(1,quality+.08);
+        fast=0;
+      }
+    }
+    return quality;
+  }
   return function render(state,menu) {
-    const scale=Math.min(window.devicePixelRatio||1,1.6,1800/Math.max(innerWidth,innerHeight));
+    const scale=resolution(menu)*Math.min(window.devicePixelRatio||1,1.6,1800/Math.max(innerWidth,innerHeight));
     const width=Math.max(1,Math.round(innerWidth*scale)), height=Math.max(1,Math.round(innerHeight*scale));
     if(canvas.width!==width || canvas.height!==height) {
       canvas.width=width; canvas.height=height;

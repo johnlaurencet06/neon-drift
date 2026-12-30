@@ -100,6 +100,6 @@ For an unobstructed test drive, set `STAGE` in `settings.js` to 2 and reload. St
 
 ## Limitations and credits
 
-The highway is straight. Traffic stays in its lane. The steering model provides arcade handling without a physical tyre or drift simulation. The graphics use procedural lighting and approximate reflections. Rendering the extra reflection pass can reduce frame rates on low-power devices. A keyboard and landscape display are recommended. If WebGL2 fails, check browser graphics acceleration and restart the browser.
+The highway is straight. Traffic stays in its lane. The steering model provides arcade handling without a physical tyre or drift simulation. The graphics use procedural lighting and approximate reflections. Rendering the extra reflection pass can reduce frame rates on low-power devices. If a run repeatedly exceeds 31 ms per frame, the game lowers the 3D resolution in steps, down to 55% of its initial width and height. It raises the resolution again after sustained fast frames. The controls and score retain their original size and clarity. A keyboard and landscape display are recommended. If WebGL2 fails, check browser graphics acceleration and restart the browser.
 
 The project uses native WebGL2, Web Audio, HTML, CSS and JavaScript. The meshes, graphics, SVG lettering and engine tone are generated from project code. No external models, textures, music or JavaScript libraries are required. The initial implementation and documentation were generated with ChatGPT as a learning reference.

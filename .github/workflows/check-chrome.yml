@@ -97,8 +97,12 @@ jobs:
               await page.keyboard.up('Space');
               assert.ok(await page.locator('#charge').evaluate(e => parseFloat(e.style.width) < 100));
               console.log('Nitro speed:', await text('speed'));
+              console.log('Running resolution:', await page.locator('#world').evaluate(c => [c.width,c.height]));
               await page.setViewportSize({width: 390, height: 844});
-              await page.waitForFunction(() => document.querySelector('#world').width === 390);
+              await page.waitForFunction(() => {
+                const c = document.querySelector('#world');
+                return Math.abs(c.width / c.height - 390 / 844) < 0.005 && c.width >= 210;
+              });
               assert.equal(await page.evaluate(() => document.querySelector('#world').getContext('webgl2').getError()), 0);
               console.log('Portrait resize and graphics checks passed');
               await check();
