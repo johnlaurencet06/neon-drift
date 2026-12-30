@@ -1,23 +1,28 @@
-name: Live Chrome game test
+name: Chrome game test
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/check-chrome.yml']
+    paths: ['.github/workflows/check-chrome.yml', '*.js', 'index.html', 'style.css']
 
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
   chrome:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Prepare browser driver
         run: |
           google-chrome --version
           npm install --ignore-scripts --no-save --no-audit --no-fund playwright-core@1.56.1
-      - name: Play the public WebGL2 build
+      - name: Play the candidate WebGL2 build
         run: |
+          python3 -m http.server 8091 --bind 127.0.0.1 >/dev/null 2>server.log &
           node <<'JS'
           const {chromium} = require('playwright-core');
           const assert = require('node:assert/strict');
@@ -44,7 +49,7 @@ jobs:
                 assert.deepEqual(errors, []);
                 assert.ok(await page.locator('#error').isHidden(), await text('error'));
               };
-              const response = await page.goto('https://johnlaurencet06.github.io/neon-drift/');
+              const response = await page.goto('http://127.0.0.1:8091/');
               assert.equal(response.status(), 200);
               await check();
               const renderer = await page.evaluate(() => {
@@ -91,6 +96,10 @@ jobs:
               await page.keyboard.up('Space');
               assert.ok(await page.locator('#charge').evaluate(e => parseFloat(e.style.width) < 100));
               console.log('Nitro speed:', await text('speed'));
+              await page.setViewportSize({width: 390, height: 844});
+              await page.waitForFunction(() => document.querySelector('#world').width === 390);
+              assert.equal(await page.evaluate(() => document.querySelector('#world').getContext('webgl2').getError()), 0);
+              console.log('Portrait resize and graphics checks passed');
               await check();
               await page.reload();
               assert.equal(await text('best'), '102 m');

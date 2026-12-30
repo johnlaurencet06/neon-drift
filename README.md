@@ -45,7 +45,7 @@ Switching tabs pauses an active run. If the nitro bar empties, release the contr
 | `index.html` | Canvas, original SVG title and icons, buttons, score and menus |
 | `style.css` | Layout, colors, touch controls and menu visibility |
 | `settings.js` | Game stage, speed limits, nitro bonus and car paint |
-| `world.js` | WebGL2 setup, GLSL shaders, 3D models, perspective and drawing |
+| `world.js` | WebGL2 renderer, two-pass road reflections, GLSL shaders and 3D meshes |
 | `game.js` | Rules, keyboard and touch input, animation loop, engine sound and records |
 | `highway.png` | Scene render for this README. It is never loaded by the game. |
 | `tests/game.test.cjs` | Automated simulation and input tests using the built-in Node.js test runner |
@@ -54,11 +54,11 @@ Switching tabs pauses an active run. If the nitro bar empties, release the contr
 
 The canvas requests a `webgl2` context in `makeWorld()`. The renderer compiles a vertex shader and fragment shader, links them into one program and reports initialization errors on the page.
 
-1. **Build the meshes.** Each vertex contains three position values and three color values. The `tri()` helper adds three vertices. The `quad()` helper builds a face from two triangles. Cars, palms, buildings, guardrails and particles use these primitives.
-2. **Project the scene.** X points across the track, Y points up and Z measures depth ahead of the camera. The vertex shader subtracts the camera position and sets the clip-space W coordinate to depth. Perspective division makes distant cars look smaller. The camera follows part of the player's lateral movement.
-3. **Draw the road and sky.** A full-screen triangle runs the fragment shader across the background. Above the horizon the shader draws stars and a striped sun. Below it a ray intersects the road plane at Y = 0. The calculated position determines the lane markings, asphalt and reflections.
-4. **Draw solid objects.** Depth testing lets nearer geometry cover farther geometry. The renderer submits buildings separately for their window pattern. All other solid geometry is batched together. The renderer makes three draw calls per frame.
-5. **Simulate travel.** The player stays near the camera. Travel distance shifts the road pattern and recycles scenery. Traffic moves closer according to relative speed. Steering rotates the model slightly and changes its X coordinate.
+1. **Create the city and cars.** Each vertex holds a position, color, normal, surface coordinates, material ID and section offset. The renderer uploads a single buffer at startup. Street blocks wrap around a 240 m loop. Windows belong to each building, so their lights stay in the same place as you pass.
+2. **Shape the vehicles.** The `loft()` function joins horizontal outlines into body panels. The cross product of two surface tangents gives a normal at each point. The shader uses that normal and the viewing direction to model reflections on paint, glass and chrome. The player coupe has rotating wheel spokes, a rear spoiler, LED strips and four exhaust tips. Traffic uses two lower-detail body styles.
+3. **Project the scene.** X points across the track, Y points up and Z measures depth ahead of the camera. The vertex shader sets the clip-space W coordinate to depth. Perspective division makes distant cars look smaller. The camera follows part of the player's lateral movement.
+4. **Reflect the city in the road.** The first pass places the camera below the asphalt and renders the scene at half width and height. WebGL copies it into a texture and creates progressively smaller versions called mipmaps. The second pass samples the reflected image with varying offsets and blur. Wet patches, coarse asphalt and tyre tracks break up the reflections.
+5. **Draw the final view.** The road shader intersects a camera ray with the ground plane to locate lane paint, studs and expansion joints. Depth testing hides distant geometry behind nearer objects. Transparent contact shadows ground the tyres, and additive blending gives the streetlights and tail lamps a soft glow. The sky, road textures and reflections are generated at runtime.
 
 ## How the simulation works
 
@@ -100,6 +100,6 @@ For an unobstructed test drive, set `STAGE` in `settings.js` to 2 and reload. St
 
 ## Limitations and credits
 
-The highway is straight. Traffic stays in its lane. The steering model provides arcade handling without a physical tyre or drift simulation. A keyboard and landscape display are recommended. If WebGL2 fails, check browser graphics acceleration and restart the browser.
+The highway is straight. Traffic stays in its lane. The steering model provides arcade handling without a physical tyre or drift simulation. The graphics use procedural lighting and approximate reflections. Rendering the extra reflection pass can reduce frame rates on low-power devices. A keyboard and landscape display are recommended. If WebGL2 fails, check browser graphics acceleration and restart the browser.
 
 The project uses native WebGL2, Web Audio, HTML, CSS and JavaScript. The meshes, graphics, SVG lettering and engine tone are generated from project code. No external models, textures, music or JavaScript libraries are required. The initial implementation and documentation were generated with ChatGPT as a learning reference.
