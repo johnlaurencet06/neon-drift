@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Neon Drift | Midnight Expressway</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="settings.js"></script>
+  <script defer src="world.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body data-mode="menu">
+  <canvas id="world" aria-label="A three-lane neon highway at dusk"></canvas>
+  <header>
+    <div id="record">
+      <svg viewBox="0 0 24 24"><path d="M6 3h12v5c0 9-12 9-12 0zM6 5H2q0 7 5 7M18 5h4q0 7-5 7M12 15v5M7 21h10"/></svg>
+      <div><small>Best distance</small><strong id="best">0 m</strong></div>
+    </div>
+    <div id="distance"><small>Distance</small><strong id="meters">0 m</strong></div>
+    <nav>
+      <button id="pause" aria-label="Pause" title="Pause (P)"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></button>
+      <button id="sound" aria-label="Sound" aria-pressed="true" title="Toggle sound (M)"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path class="mute" d="M16 9l6 6m0-6-6 6"/></svg></button>
+      <button id="full" aria-label="Toggle fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
+    </nav>
+  </header>
+  <main id="menu">
+    <h1 aria-label="Neon Drift">
+      <svg viewBox="0 0 790 117" aria-hidden="true">
+        <defs>
+          <linearGradient id="chrome" x2="0" y2="1">
+            <stop stop-color="#fff"/><stop offset=".46" stop-color="#cfffff"/><stop offset=".48" stop-color="#64cfff"/><stop offset="1" stop-color="#eafcff"/>
+          </linearGradient>
+          <linearGradient id="pink" x2="0" y2="1">
+            <stop stop-color="#ff9ce7"/><stop offset=".49" stop-color="#ff3ba8"/><stop offset=".5" stop-color="#ff0878"/><stop offset="1" stop-color="#fc40cb"/>
+          </linearGradient>
+          <g id="letters" fill-rule="evenodd" stroke-width="1.5" stroke-linejoin="round">
+            <path fill="url(#chrome)" stroke="#ecffff" d="M0 92V0H28L61 53V0H88V92H61L27 39V92Z M96 92V0H177V21H123V35H169V55H123V71H177V92Z M200 0H263L276 13V79L263 92H200L186 79V13Z M214 22V70H248V22Z M285 92V0H313L346 53V0H373V92H346L312 39V92Z"/>
+            <path fill="url(#pink)" stroke="#ff82da" d="M402 0H474L493 18V74L474 92H402Z M430 22V70H458L465 63V29L458 22Z M502 92V0H579L591 12V49L576 61L595 92H563L546 64H530V92Z M530 21V43H560L564 39V25L560 21Z M602 0H630V92H602Z M639 92V0H716V22H667V39H708V61H667V92Z"/>
+            <path fill="url(#pink)" stroke="#ff82da" d="M723 0H804V22H777V92H749V22H723Z"/>
+          </g>
+        </defs>
+        <g transform="translate(42 8) skewX(-16) scale(.91 1)">
+          <use href="#letters" y="7" style="filter:brightness(.32)"/>
+          <use href="#letters"/>
+        </g>
+      </svg>
+    </h1>
+    <p id="subtitle">Midnight Expressway</p>
+  </main>
+  <section id="result" aria-live="polite">
+    <small id="reason"></small>
+    <h2 id="headline"></h2>
+    <strong id="score"></strong>
+  </section>
+  <footer>
+    <button id="action"><span id="label">Start run</span><i></i><i></i></button>
+    <button id="home">Back to title</button>
+    <div id="keys"><span><kbd>←</kbd><kbd>→</kbd> Steer</span><span><kbd>Space</kbd> Nitro</span><span><kbd>P</kbd> Pause</span></div>
+  </footer>
+  <div id="dashboard">
+    <div><b id="speed">0</b> km/h</div>
+    <div id="tank"><div id="charge"></div></div><small>Nitro</small>
+  </div>
+  <div id="touch"><button data-key="ArrowLeft" aria-label="Left">❮</button><button data-key="ArrowRight" aria-label="Right">❯</button><button data-key="Space">Nitro</button></div>
+  <div id="error" role="alert" hidden></div>
+  <noscript>Enable JavaScript to play Neon Drift.</noscript>
+</body>
+</html>
