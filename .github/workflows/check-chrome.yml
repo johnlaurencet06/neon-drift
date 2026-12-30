@@ -1,0 +1,83 @@
+name: Live Chrome game test
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/check-chrome.yml']
+
+permissions: {}
+
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Prepare browser driver
+        run: |
+          google-chrome --version
+          npm install --ignore-scripts --no-save --no-audit --no-fund playwright-core@1.56.1
+      - name: Play the public WebGL2 build
+        run: |
+          node <<'JS'
+          const {chromium} = require('playwright-core');
+          const assert = require('node:assert/strict');
+          (async () => {
+            const browser = await chromium.launch({
+              channel: 'chrome', headless: true, chromiumSandbox: true,
+              args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+            });
+            try {
+              const page = await browser.newPage({ viewport: {width: 960, height: 540} });
+              const errors = [];
+              page.on('pageerror', e => errors.push(e.message));
+              page.on('console', msg => {
+                if (msg.type() === 'error') console.log(msg.text());
+              });
+              const mode = name => page.locator('body[data-mode="' + name + '"]').waitFor({timeout: 45000});
+              const text = id => page.locator('#' + id).textContent();
+              const check = async () => {
+                assert.deepEqual(errors, []);
+                assert.ok(await page.locator('#error').isHidden(), await text('error'));
+              };
+              const response = await page.goto('https://johnlaurencet06.github.io/neon-drift/');
+              assert.equal(response.status(), 200);
+              await check();
+              const renderer = await page.evaluate(() => {
+                const gl = document.querySelector('#world').getContext('webgl2');
+                return [gl.getParameter(gl.VERSION), gl.getError()];
+              });
+              assert.match(renderer[0], /WebGL 2/);
+              assert.equal(renderer[1], 0);
+              console.log('Game loaded', renderer);
+              await page.locator('#action').click();
+              await mode('run');
+              await mode('over');
+              assert.equal(await text('score'), '102 m');
+              console.log('First collision:', await text('score'));
+              await page.keyboard.press('Enter');
+              await mode('run');
+              await page.keyboard.down('ArrowLeft');
+              await page.waitForFunction(() => parseInt(document.querySelector('#meters').textContent) >= 110);
+              await page.keyboard.up('ArrowLeft');
+              await page.keyboard.press('p');
+              await mode('paused');
+              const pausedAt = await text('meters');
+              await page.waitForTimeout(400);
+              assert.equal(await text('meters'), pausedAt);
+              console.log('Steered clear and paused at', pausedAt);
+              await page.locator('#action').click();
+              await mode('run');
+              await page.keyboard.down('Space');
+              await page.waitForFunction(() => Number(document.querySelector('#speed').textContent) > 160);
+              await page.keyboard.up('Space');
+              console.log('Nitro speed:', await text('speed'));
+              await check();
+              await page.reload();
+              assert.equal(await text('best'), '102 m');
+              await check();
+              console.log('Best score survived reload.');
+            } finally {
+              await browser.close();
+            }
+          })().catch(error => { console.error(error); process.exitCode = 1; });
+          JS
