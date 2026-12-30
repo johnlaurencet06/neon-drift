@@ -607,6 +607,12 @@ function makeWorld(canvas) {
     gl.enableVertexAttribArray(i);
     gl.vertexAttribPointer(i,i===3?4:3,gl.FLOAT,false,52,i*12);
   }
+  // A separate color/depth target avoids copying the browser's multisampled canvas.
+  const target=gl.createFramebuffer(), depthBuffer=gl.createRenderbuffer();
+  const blank=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D,blank);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
   const mirror=gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D,mirror);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
@@ -632,7 +638,14 @@ function makeWorld(canvas) {
     if(rw!==mirrorW || rh!==mirrorH) {
       mirrorW=rw; mirrorH=rh;
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,rw,rh,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
-      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,target);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,mirror,0);
+      gl.bindRenderbuffer(gl.RENDERBUFFER,depthBuffer);
+      gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,rw,rh);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depthBuffer);
+      if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE) {
+        throw Error('Unable to allocate the WebGL2 reflection buffer.');
+      }
     }
     gl.uniform4f(motion,state.distance,state.boost,depth,state.x);
     function place(x,z,angle,color,style,lights) {
@@ -689,9 +702,12 @@ function makeWorld(canvas) {
       gl.depthMask(true);
       gl.disable(gl.BLEND);
     }
-    // Copy the reduced first pass before the full-resolution pass overwrites it.
+    // Never sample from the active draw target. Use a neutral texture for the sky pass.
+    gl.bindTexture(gl.TEXTURE_2D,blank);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,target);
     scene(rw,rh,-elevation);
-    gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,rw,rh);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    gl.bindTexture(gl.TEXTURE_2D,mirror);
     gl.generateMipmap(gl.TEXTURE_2D);
     scene(width,height,elevation);
   };
