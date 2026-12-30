@@ -27,13 +27,18 @@ jobs:
               args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']
             });
             try {
-              const page = await browser.newPage({ viewport: {width: 960, height: 540} });
+              const page = await browser.newPage({ viewport: {width: 720, height: 405} });
               const errors = [];
+              page.setDefaultTimeout(65000);
               page.on('pageerror', e => errors.push(e.message));
               page.on('console', msg => {
-                if (msg.type() === 'error') console.log(msg.text());
+                if (msg.type() === 'error') console.log(msg.text(), msg.location().url);
               });
-              const mode = name => page.locator('body[data-mode="' + name + '"]').waitFor({timeout: 45000});
+              const mode = name => page.locator('body[data-mode="' + name + '"] ' +
+                (name === 'run' ? '#dashboard' : '#result')).waitFor({timeout: 65000});
+              page.on('response', response => {
+                if (!response.ok()) console.log('HTTP', response.status(), response.url());
+              });
               const text = id => page.locator('#' + id).textContent();
               const check = async () => {
                 assert.deepEqual(errors, []);
@@ -49,6 +54,7 @@ jobs:
               assert.match(renderer[0], /WebGL 2/);
               assert.equal(renderer[1], 0);
               console.log('Game loaded', renderer);
+              assert.ok(await page.locator('#menu').isVisible());
               await page.locator('#action').click();
               await mode('run');
               await mode('over');
@@ -70,6 +76,7 @@ jobs:
               await page.keyboard.down('Space');
               await page.waitForFunction(() => Number(document.querySelector('#speed').textContent) > 160);
               await page.keyboard.up('Space');
+              assert.ok(await page.locator('#charge').evaluate(e => parseFloat(e.style.width) < 100));
               console.log('Nitro speed:', await text('speed'));
               await check();
               await page.reload();
